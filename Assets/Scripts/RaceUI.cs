@@ -2,15 +2,6 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>
-/// HUD completo estilo Mario Kart:
-/// - Posicao e volta no canto superior direito.
-/// - Slot de Power-Up com animacao de roleta e indicacao de uso.
-/// - Velocimetro em KM/H.
-/// - Indicadores de Drift, Boost, Alerta de Controles Invertidos e Off-Track.
-/// - Tempo de corrida em tempo real.
-/// - Contagem regressiva no centro e placar final com botao Reiniciar.
-/// </summary>
 public class RaceUI : MonoBehaviour
 {
     [Header("Gerente")]
@@ -75,7 +66,7 @@ public class RaceUI : MonoBehaviour
             new Color(0.9f, 0.9f, 0.9f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
             new Vector2(0f, -10f), new Vector2(240f, 50f), fonte);
 
-        // 5. Minimapa da pista
+        // Minimapa da pista
         if (FindFirstObjectByType<Minimap>() == null)
         {
             GameObject mmObj = new GameObject("MinimapController");

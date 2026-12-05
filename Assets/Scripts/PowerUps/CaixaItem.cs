@@ -1,11 +1,6 @@
 using System.Collections;
 using UnityEngine;
 
-/// <summary>
-/// Caixa de itens estilo Mario Kart (Question Box):
-/// Flutua e gira sobre a pista, quebra ao ser coletada concedendo um Power-Up
-/// com balanceamento baseado na posicao do competidor, e reaparece apos alguns segundos.
-/// </summary>
 public class CaixaItem : MonoBehaviour
 {
     [SerializeField] private float velocidadeRotacao = 90f;

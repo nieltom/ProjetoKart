@@ -1,9 +1,5 @@
 using UnityEngine;
 
-/// <summary>
-/// Armadilha colocada na pista estilo Banana de Mario Kart.
-/// Quem passar por cima roda (spin-out) e perde velocidade.
-/// </summary>
 public class ItemBanana : MonoBehaviour
 {
     private Collider col;

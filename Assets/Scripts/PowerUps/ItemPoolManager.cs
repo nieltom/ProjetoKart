@@ -1,10 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// Gerenciador de Object Pooling para Power-Ups (Zero Garbage Collection durante a corrida).
-/// Auto-instancia-se se nao estiver na cena e gera modelos 3D e efeitos procedurais.
-/// </summary>
 public class ItemPoolManager : MonoBehaviour
 {
     private static ItemPoolManager instancia;
@@ -48,7 +44,6 @@ public class ItemPoolManager : MonoBehaviour
 
     private void CriarPools()
     {
-        // 1. Projeteis
         for (int i = 0; i < tamanhoPoolProjeteis; i++)
         {
             GameObject obj = CriarObjetoProjetilVisual("Projetil_" + i);
@@ -58,7 +53,6 @@ public class ItemPoolManager : MonoBehaviour
             poolProjeteis.Add(proj);
         }
 
-        // 2. Bananas
         for (int i = 0; i < tamanhoPoolBananas; i++)
         {
             GameObject obj = CriarObjetoBananaVisual("Banana_" + i);
@@ -68,7 +62,6 @@ public class ItemPoolManager : MonoBehaviour
             poolBananas.Add(banana);
         }
 
-        // 3. Bombas
         for (int i = 0; i < tamanhoPoolBombas; i++)
         {
             GameObject obj = CriarObjetoBombaVisual("Bomba_" + i);
@@ -117,8 +110,6 @@ public class ItemPoolManager : MonoBehaviour
         poolBombas.Add(novo);
         return novo;
     }
-
-    // ---------- Modelos 3D Procedurais Arcade ----------
 
     private GameObject CriarObjetoProjetilVisual(string nome)
     {

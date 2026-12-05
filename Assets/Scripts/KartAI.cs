@@ -1,28 +1,21 @@
 using UnityEngine;
+using UnityEngine.AI;
 
-/// <summary>
-/// Kart controlado pelo computador com IA arcade:
-/// - Implementa IKartCompetidor (sofre impacto de itens, usa Power-Ups estrategicamente).
-/// - Mesma resolucao de colisao com muretas (projecao no plano, separacao elastica e anti-stuck).
-/// - Desvio inteligente de obstaculos e armadilhas (bananas) na pista.
-/// - Coleta de caixas de itens e utilizacao conforme situacao de corrida.
-/// </summary>
 [RequireComponent(typeof(Rigidbody))]
+[RequireComponent(typeof(NavMeshAgent))]
 public class KartAI : MonoBehaviour, IKartCompetidor
 {
-    [Header("Caminho")]
-    [Tooltip("Pai que contem os waypoints, ja na ordem do percurso.")]
+    [Header("Caminho e NavMesh")]
     [SerializeField] private Transform paiWaypoints;
-    [Tooltip("A IA mira no primeiro waypoint que estiver ao menos a esta distancia.")]
-    [SerializeField] private float distanciaAntecipacao = 11f;
-    [Tooltip("Distancia para considerar um waypoint alcancado.")]
-    [SerializeField] private float raioDeTroca = 7f;
-    [Tooltip("Quantos waypoints a frente sao olhados para antecipar curvas.")]
+    [SerializeField] private Transform alvoJogador;
+    [SerializeField] private float distanciaPerseguicao = 22f;
+    [SerializeField] private float intervaloAtualizacaoNav = 0.1f;
+    [SerializeField] private float distanciaAntecipacao = 19.72f;
+    [SerializeField] private float raioDeTroca = 12.55f;
     [SerializeField] private int waypointsDeAntecipacaoDeCurva = 4;
 
-    [Header("Velocidade Base")]
+    [Header("Velocidade")]
     [SerializeField] private float velocidadeMaxima = 24f;
-    [Tooltip("Velocidade alvo no meio de uma curva fechada.")]
     [SerializeField] private float velocidadeMinimaEmCurva = 13f;
     [SerializeField] private float aceleracao = 21f;
     [SerializeField] private float forcaFreio = 26f;
@@ -34,31 +27,29 @@ public class KartAI : MonoBehaviour, IKartCompetidor
     [SerializeField] private float anguloDeDerrapagemLimite = 40f;
     [SerializeField] private float fatorCurvaAltaVelocidade = 0.6f;
 
-    [Header("Aderencia e Suspensao")]
+    [Header("Aderencia")]
     [SerializeField] private float aderenciaLateral = 30f;
     [SerializeField] private float forcaParaBaixo = 12f;
 
-    [Header("Tracado e Variacao")]
+    [Header("Tracado e Itens")]
     [SerializeField] private float desvioLateral = 0f;
-    [Tooltip("Tempo medio entre tentativas de uso de item estrategico.")]
     [SerializeField] private float tempoDecisaoItem = 1.5f;
 
     [Header("Colisoes")]
     [SerializeField] private float forcaSeparacaoParede = 28f;
 
-    [Header("Chao e Corrida")]
+    [Header("Corrida")]
     [SerializeField] private RaceManager gerente;
     [SerializeField] private float distanciaRaioChao = 0.7f;
     [SerializeField] private LayerMask camadaChao = ~0;
 
-    // Componentes internos
     private Rigidbody corpo;
+    private NavMeshAgent agente;
     private Transform[] waypoints;
     private int indiceAlvo;
     private bool noChao;
     private KartItemUser itemUser;
 
-    // Efeitos de estado
     private float tempoBoost;
     private float multiplicadorBoost = 1f;
     private float tempoEscudo;
@@ -66,15 +57,14 @@ public class KartAI : MonoBehaviour, IKartCompetidor
     private float tempoRodando;
     private float anguloRodopio;
 
-    // Muretas e anti-stuck
     private bool emContatoParede;
     private Vector3 normalParedeMedia = Vector3.zero;
     private float tempoParado;
     private float tempoManobrando;
     private float contadorDecisaoItem;
-    private float desvioDesvioObstaculo;
+    private float desvioObstaculo;
+    private float timerAtualizacaoNav;
 
-    // Interface IKartCompetidor
     public Rigidbody Corpo => corpo;
     public bool EhJogador => false;
     public bool EstaInvulneravel => tempoEscudo > 0f;
@@ -87,6 +77,12 @@ public class KartAI : MonoBehaviour, IKartCompetidor
     {
         corpo = GetComponent<Rigidbody>();
         corpo.centerOfMass = new Vector3(0f, -0.35f, 0f);
+
+        agente = GetComponent<NavMeshAgent>();
+        // O Rigidbody controla a fisica do kart; o NavMeshAgent calcula apenas o caminho
+        agente.updatePosition = false;
+        agente.updateRotation = false;
+        agente.autoBraking = false;
 
         if (GetComponent<KartItemUser>() == null) gameObject.AddComponent<KartItemUser>();
         if (GetComponent<KartVisualEffects>() == null) gameObject.AddComponent<KartVisualEffects>();
@@ -114,6 +110,12 @@ public class KartAI : MonoBehaviour, IKartCompetidor
         if (waypoints == null || waypoints.Length == 0) CarregarWaypoints();
         indiceAlvo = WaypointMaisProximoAFrente();
         if (itemUser == null) itemUser = GetComponent<KartItemUser>();
+
+        if (alvoJogador == null && gerente != null && gerente.Jogador != null && gerente.Jogador.corpo != null)
+            alvoJogador = gerente.Jogador.corpo.transform;
+
+        if (agente != null && agente.isOnNavMesh)
+            agente.nextPosition = transform.position;
     }
 
     private void Update()
@@ -138,6 +140,9 @@ public class KartAI : MonoBehaviour, IKartCompetidor
     {
         if (waypoints == null || waypoints.Length == 0) return;
 
+        if (agente != null && agente.isOnNavMesh)
+            agente.nextPosition = transform.position;
+
         if (gerente != null && !gerente.PodeMover)
         {
             corpo.linearVelocity = Vector3.zero;
@@ -152,15 +157,14 @@ public class KartAI : MonoBehaviour, IKartCompetidor
 
         AvancarAlvo();
         DetectarObstaculosAFrente();
+        AtualizarDestinoNavMesh();
 
         float entradaDirecao = CalcularDirecao();
         float entradaAcelerador = CalcularAcelerador();
 
-        // Inversao de controles por Power-Up adversario
         if (tempoInversaoControles > 0f)
             entradaDirecao = -entradaDirecao;
 
-        // Anti-stuck inteligente
         if (corpo.linearVelocity.magnitude < 1.2f) tempoParado += Time.fixedDeltaTime;
         else tempoParado = 0f;
 
@@ -178,17 +182,42 @@ public class KartAI : MonoBehaviour, IKartCompetidor
         TratarColisoesParede();
     }
 
+    private void AtualizarDestinoNavMesh()
+    {
+        if (agente == null || !agente.isOnNavMesh) return;
+
+        timerAtualizacaoNav -= Time.fixedDeltaTime;
+        if (timerAtualizacaoNav > 0f && agente.hasPath) return;
+        timerAtualizacaoNav = intervaloAtualizacaoNav;
+
+        Vector3 destino = PontoDeMira();
+
+        // Se o jogador estiver proximo e a frente, persegue diretamente pelo NavMesh
+        if (alvoJogador != null)
+        {
+            Vector3 paraJogador = alvoJogador.position - transform.position;
+            paraJogador.y = 0f;
+            if (paraJogador.magnitude <= distanciaPerseguicao && Vector3.Dot(paraJogador.normalized, transform.forward) > 0.1f)
+            {
+                destino = alvoJogador.position;
+            }
+        }
+
+        if (NavMesh.SamplePosition(destino, out NavMeshHit hit, 8f, NavMesh.AllAreas))
+            agente.SetDestination(hit.position);
+        else
+            agente.SetDestination(destino);
+    }
+
     private void DetectarObstaculosAFrente()
     {
-        desvioDesvioObstaculo = 0f;
-        // Raycast frontal para detectar bananas ou karts rodando
+        desvioObstaculo = 0f;
         if (Physics.SphereCast(transform.position + Vector3.up * 0.4f, 1.2f, transform.forward, out RaycastHit hit, 16f, ~0, QueryTriggerInteraction.Collide))
         {
             if (hit.collider.GetComponent<ItemBanana>() != null || hit.collider.GetComponent<ItemBomba>() != null)
             {
-                // Desvia para a direita ou esquerda dependendo do espaco
                 Vector3 localPoint = transform.InverseTransformPoint(hit.point);
-                desvioDesvioObstaculo = localPoint.x > 0 ? -3.5f : 3.5f;
+                desvioObstaculo = localPoint.x > 0 ? -3.5f : 3.5f;
             }
         }
     }
@@ -203,21 +232,14 @@ public class KartAI : MonoBehaviour, IKartCompetidor
 
         TipoItem item = itemUser.ItemAtual;
 
-        // Decisao tatica baseada no tipo de item
         if (item == TipoItem.Banana || item == TipoItem.Bomba)
         {
-            // Solta para tras se houver qualquer um perseguindo logo atras
-            bool oponenteAtras = TemOponenteAtras(20f);
-            itemUser.UsarItem(oponenteAtras);
+            itemUser.UsarItem(TemOponenteAtras(20f));
         }
-        else if (item == TipoItem.ProjetilVerde || item == TipoItem.CascoVermelho)
+        else if (item == TipoItem.ProjetilVerde || item == TipoItem.CascoVermelho ||
+                 item == TipoItem.Turbo || item == TipoItem.MegaTurbo ||
+                 item == TipoItem.EscudoEstrela || item == TipoItem.InversaoControles)
         {
-            // Dispara para frente
-            itemUser.UsarItem(false);
-        }
-        else if (item == TipoItem.Turbo || item == TipoItem.MegaTurbo || item == TipoItem.EscudoEstrela || item == TipoItem.InversaoControles)
-        {
-            // Usa imediatamente para ganhar velocidade ou prejudicar adversarios
             itemUser.UsarItem(false);
         }
     }
@@ -262,12 +284,36 @@ public class KartAI : MonoBehaviour, IKartCompetidor
     private Vector3 PontoDoWaypoint(int indice)
     {
         Transform wp = waypoints[indice];
-        return wp.position + wp.right * (desvioLateral + desvioDesvioObstaculo);
+        return wp.position + wp.right * (desvioLateral + desvioObstaculo);
     }
 
     private float CalcularDirecao()
     {
-        Vector3 ate = PontoDeMira() - transform.position;
+        Vector3 pontoAlvo = PontoDeMira();
+
+        // Usa a proxima esquina calculada pelo NavMeshAgent quando ha caminho ativo
+        if (agente != null && agente.isOnNavMesh && agente.hasPath)
+        {
+            Vector3[] cantos = agente.path.corners;
+            if (cantos.Length >= 2)
+            {
+                pontoAlvo = cantos[1];
+                for (int i = 1; i < cantos.Length; i++)
+                {
+                    if (Vector3.Distance(transform.position, cantos[i]) >= 4f)
+                    {
+                        pontoAlvo = cantos[i];
+                        break;
+                    }
+                }
+            }
+            else
+            {
+                pontoAlvo = agente.steeringTarget;
+            }
+        }
+
+        Vector3 ate = pontoAlvo - transform.position;
         ate.y = 0f;
         if (ate.sqrMagnitude < 0.0001f) return 0f;
         float angulo = Vector3.SignedAngle(transform.forward, ate.normalized, Vector3.up);
@@ -373,11 +419,9 @@ public class KartAI : MonoBehaviour, IKartCompetidor
 
         Vector3 normalSeparacao = normalParedeMedia.normalized;
 
-        // Forca de separacao escalada pela penetracao
         float penetracao = Mathf.Max(0f, -Vector3.Dot(corpo.linearVelocity.normalized, normalSeparacao));
         corpo.AddForce(normalSeparacao * (forcaSeparacaoParede * (1f + penetracao)), ForceMode.Acceleration);
 
-        // Remove componente de velocidade contra a parede
         float velContraParede = Vector3.Dot(corpo.linearVelocity, -normalSeparacao);
         if (velContraParede > 0.5f)
             corpo.linearVelocity -= normalSeparacao * (-velContraParede);
@@ -426,8 +470,6 @@ public class KartAI : MonoBehaviour, IKartCompetidor
         }
     }
 
-    // ---------- Implementacao de IKartCompetidor ----------
-
     public void AplicarBoost(float multiplicadorVelocidade, float duracao, Color corEfeito)
     {
         tempoBoost = duracao;
@@ -466,11 +508,20 @@ public class KartAI : MonoBehaviour, IKartCompetidor
     public void Reposicionar(Vector3 posicao, Quaternion rotacao)
     {
         if (corpo == null) corpo = GetComponent<Rigidbody>();
+        if (agente == null) agente = GetComponent<NavMeshAgent>();
+
         corpo.linearVelocity = Vector3.zero;
         corpo.angularVelocity = Vector3.zero;
         corpo.position = posicao;
         corpo.rotation = rotacao;
         transform.SetPositionAndRotation(posicao, rotacao);
+
+        if (agente != null && agente.isOnNavMesh)
+        {
+            agente.Warp(posicao);
+            agente.ResetPath();
+        }
+
         tempoParado = 0f;
         tempoManobrando = 0f;
         tempoBoost = 0f;
@@ -478,6 +529,7 @@ public class KartAI : MonoBehaviour, IKartCompetidor
         tempoInversaoControles = 0f;
         tempoRodando = 0f;
         emContatoParede = false;
+        timerAtualizacaoNav = 0f;
         indiceAlvo = WaypointMaisProximoAFrente();
     }
 

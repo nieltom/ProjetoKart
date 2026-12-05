@@ -1,10 +1,5 @@
 using UnityEngine;
 
-/// <summary>
-/// Bomba estilo Bob-omb de Mario Kart:
-/// Detona por tempo (2.5s) ou por impacto imediato com qualquer kart/mureta,
-/// provocando explosao em area que joga karts no raio para cima e roda.
-/// </summary>
 public class ItemBomba : MonoBehaviour
 {
     [SerializeField] private float raioExplosao = 8.5f;

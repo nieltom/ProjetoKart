@@ -1,30 +1,22 @@
 using UnityEngine;
 
-/// <summary>
-/// Camera em terceira pessoa que segue o kart com suavizacao suave,
-/// efeito de trepidacao de camera (Screen Shake) em impactos e alteracao dinamica de FOV em Boost.
-/// </summary>
 public class CameraFollow : MonoBehaviour
 {
     [Header("Alvo")]
     [SerializeField] private Transform alvo;
 
-    [Header("Posicionamento (no espaco do kart)")]
-    [Tooltip("Deslocamento atras e acima do kart.")]
+    [Header("Posicionamento")]
     [SerializeField] private Vector3 deslocamento = new Vector3(0f, 3.4f, -7.5f);
 
     [Header("Suavizacao")]
-    [Tooltip("Tempo aproximado (s) para a camera alcancar a posicao desejada.")]
     [SerializeField] private float suavizacaoPosicao = 0.14f;
-    [Tooltip("Velocidade de interpolacao da rotacao da camera.")]
     [SerializeField] private float suavizacaoRotacao = 8f;
 
     [Header("Mira")]
-    [Tooltip("Quantas unidades a frente do kart a camera olha.")]
     [SerializeField] private float olharAdiante = 7f;
     [SerializeField] private float alturaDaMira = 1.1f;
 
-    [Header("Efeitos Dinamicos")]
+    [Header("Efeitos")]
     [SerializeField] private float fovPadrao = 60f;
     [SerializeField] private float fovBoost = 75f;
 

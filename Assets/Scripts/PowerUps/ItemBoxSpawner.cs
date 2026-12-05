@@ -1,19 +1,11 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// Distribui fileiras de Caixas de Itens (Item Boxes) estrategicamente
-/// pela pista ao longo dos Waypoints, criando automaticamente os modelos 3D brilhantes.
-/// </summary>
 public class ItemBoxSpawner : MonoBehaviour
 {
-    [Tooltip("Indices dos waypoints onde as fileiras de caixas serao criadas.")]
     [SerializeField] private int[] waypointsComCaixas = new int[] { 8, 26, 44 };
-    [Tooltip("Quantas caixas lado a lado em cada ponto.")]
     [SerializeField] private int caixasPorFileira = 3;
-    [Tooltip("Espacamento lateral entre as caixas.")]
     [SerializeField] private float espacamentoLateral = 2.8f;
-    [Tooltip("Altura da caixa em relacao ao asfalto.")]
     [SerializeField] private float alturaCaixa = 0.85f;
 
     private void Start()

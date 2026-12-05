@@ -3,7 +3,37 @@ guid: dae15cb4780f35a43ba1ef2f63ed929d
 ModelImporter:
   serializedVersion: 24600
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Pista_Amarelo
+    second: {fileID: 2100000, guid: 934b33fb7348e5c45a081d0abfa1b6ea, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Pista_Asfalto
+    second: {fileID: 2100000, guid: 8d9bc677d0f91a944b65e55112ead838, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Pista_Branco
+    second: {fileID: 2100000, guid: 1a7f07894b742d644a565879e4380489, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Pista_Concreto
+    second: {fileID: 2100000, guid: 9bfd5ceea2a192042bfc9b8fb4dce5c0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Pista_Metal
+    second: {fileID: 2100000, guid: e64f89a91d11aff4c80d003e6bc120ff, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Pista_Vermelho
+    second: {fileID: 2100000, guid: 35056d746bce06347ae1896f27354245, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

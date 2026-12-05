@@ -1,12 +1,5 @@
 using UnityEngine;
 
-/// <summary>
-/// Efeitos visuais do Kart:
-/// - Faiscas de drift nas rodas traseiras com mudanca de cor por nivel (Azul, Laranja, Roxo).
-/// - Rastro de Turbo / Boost e alta velocidade.
-/// - Aura esferica de invulnerabilidade (Super Star / Escudo).
-/// Funciona para jogador e IA.
-/// </summary>
 public class KartVisualEffects : MonoBehaviour
 {
     private IKartCompetidor kart;

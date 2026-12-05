@@ -1,98 +1,64 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-/// <summary>
-/// Kart do jogador com fisica arcade estilo Mario Kart:
-/// - Aceleracao progressiva e frenagem responsiva.
-/// - Sistema de colisoes com muretas sem travamentos (projecao de forca no plano da parede,
-///   separacao elastica suave, ricochete e recuperacao automatica).
-/// - Sistema de Drift com 3 niveis de Boost (Azul, Laranja, Roxo) e contragolpe de direcao.
-/// - Inclinacao visual organica do kart (roll e pitch do objeto Visual).
-/// - Reacoes a Power-Ups (Turbo, Dano/Giro, Escudo de Invulnerabilidade e Inversao de Controles).
-/// </summary>
 [RequireComponent(typeof(Rigidbody))]
 public class KartController : MonoBehaviour, IKartCompetidor
 {
-    [Header("Velocidade Base")]
-    [Tooltip("Velocidade maxima para frente, em unidades/segundo.")]
+    [Header("Velocidade")]
     [SerializeField] private float velocidadeMaxima = 46.6f;
-    [Tooltip("Velocidade maxima de re.")]
     [SerializeField] private float velocidadeMaximaRe = 16.1f;
-    [Tooltip("Aceleracao aplicada como forca (unidades/s^2).")]
     [SerializeField] private float aceleracao = 39.4f;
-    [Tooltip("Desaceleracao do freio quando S e pressionado indo para frente.")]
     [SerializeField] private float forcaFreio = 60.9f;
-    [Tooltip("Desaceleracao natural quando nenhuma tecla esta pressionada.")]
     [SerializeField] private float desaceleracaoLivre = 7f;
 
     [Header("Direcao e Estabilidade")]
-    [Tooltip("Graus por segundo de giro com o kart em velocidade de curva plena.")]
     [SerializeField] private float forcaCurva = 80f;
-    [Tooltip("Acima desta velocidade a direcao ja responde 100%. Abaixo, responde proporcionalmente.")]
     [SerializeField] private float velocidadeParaCurvaPlena = 14.3f;
-    [Tooltip("Velocidade com que o volante gira ate o batente.")]
     [SerializeField] private float suavizacaoDirecao = 5f;
-    [Tooltip("Acima deste angulo de derrapagem a direcao perde autoridade para nao rodar.")]
     [SerializeField] private float anguloDeDerrapagemLimite = 40f;
-    [Tooltip("Quanto da forca de curva sobra na velocidade maxima.")]
     [SerializeField] private float fatorCurvaAltaVelocidade = 0.6f;
 
-    [Header("Aderencia e Suspensao")]
-    [Tooltip("Quanto a derrapagem lateral e cortada.")]
+    [Header("Aderencia")]
     [SerializeField] private float aderenciaLateral = 30f;
-    [Tooltip("Forca para baixo para manter o kart colado a pista.")]
     [SerializeField] private float forcaParaBaixo = 12f;
 
-    [Header("Sistema de Drift")]
-    [Tooltip("Multiplicador da forca de curva durante o drift.")]
+    [Header("Drift")]
     [SerializeField] private float forcaCurvaDrift = 110f;
-    [Tooltip("Aderencia lateral reduzida durante o drift.")]
     [SerializeField] private float aderenciaDrift = 14f;
-    [Tooltip("Tempo em drift para atingir o Nivel 1 (Mini-Turbo).")]
     [SerializeField] private float tempoNivel1 = 0.75f;
-    [Tooltip("Tempo em drift para atingir o Nivel 2 (Super Mini-Turbo).")]
     [SerializeField] private float tempoNivel2 = 1.75f;
-    [Tooltip("Tempo em drift para atingir o Nivel 3 (Ultra Mini-Turbo).")]
     [SerializeField] private float tempoNivel3 = 2.80f;
 
-    [Header("Colisoes com Muretas")]
-    [Tooltip("Forca de separacao para descolar o kart da parede.")]
+    [Header("Colisoes")]
     [SerializeField] private float forcaSeparacaoParede = 28f;
-    [Tooltip("Amortecimento de velocidade em impactos frontais com a mureta.")]
     [SerializeField] private float amortecimentoImpacto = 0.8f;
 
     [Header("Visual")]
-    [Tooltip("Filho Visual com o modelo 3D do kart.")]
     [SerializeField] private Transform modeloVisual;
-    [Tooltip("Inclinacao maxima lateral (roll) nas curvas.")]
     [SerializeField] private float inclinacaoRollMaxima = 8f;
 
-    [Header("Chao e Corrida")]
+    [Header("Corrida")]
     [SerializeField] private float distanciaRaioChao = 0.7f;
     [SerializeField] private LayerMask camadaChao = ~0;
     [SerializeField] private RaceManager gerente;
     [SerializeField] private CameraFollow cameraDeJogo;
 
-    // Componentes internos
     private Rigidbody corpo;
     private Quaternion rotacaoVisualBase = Quaternion.identity;
     private Vector3 posicaoVisualBase = Vector3.zero;
 
-    // Entradas do jogador
     private float entradaAcelerador;
     private float entradaDirecao;
     private float direcaoSuave;
     private bool segurandoDrift;
     private bool noChao;
 
-    // Estado do Drift
     private bool emDrift;
-    private int sentidoDrift; // -1 = esquerda, +1 = direita
+    private int sentidoDrift;
     private float tempoDriftAtual;
-    private int nivelDriftAtual; // 0 = nenhum, 1 = azul, 2 = laranja, 3 = roxo
+    private int nivelDriftAtual;
     private float duracaoPuloVisual;
 
-    // Modificadores de Estado (Power-Ups e Colisoes)
     private float tempoBoost;
     private float multiplicadorBoost = 1f;
     private float tempoEscudo;
@@ -101,13 +67,11 @@ public class KartController : MonoBehaviour, IKartCompetidor
     private float anguloRodopio;
     private float tempoPenalidadeFora;
 
-    // Monitoramento de colisao de parede e anti-stuck
     private bool emContatoParede;
     private Vector3 normalParedeMedia = Vector3.zero;
     private float tempoPressionandoParede;
     private float cooldownColisao;
 
-    // Interface IKartCompetidor
     public Rigidbody Corpo => corpo;
     public bool EhJogador => true;
     public bool EstaInvulneravel => tempoEscudo > 0f;
@@ -554,8 +518,6 @@ public class KartController : MonoBehaviour, IKartCompetidor
         corpo.position = posSegura;
         corpo.rotation = Quaternion.LookRotation(transform.forward, Vector3.up);
     }
-
-    // ---------- Implementacao de IKartCompetidor (Power-Ups) ----------
 
     public void AplicarBoost(float multiplicadorVelocidade, float duracao, Color corEfeito)
     {

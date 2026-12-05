@@ -1,10 +1,5 @@
 using UnityEngine;
 
-/// <summary>
-/// Projetil arcade:
-/// - Casco Verde: reta com ricochete em muretas (Physics.Raycast / Reflect).
-/// - Casco Vermelho: teleguiado perseguindo o oponente a frente.
-/// </summary>
 public class ItemProjetil : MonoBehaviour
 {
     public enum ModoProjetil { CascoVerde, CascoVermelho }

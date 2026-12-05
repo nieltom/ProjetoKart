@@ -1,9 +1,5 @@
 using UnityEngine;
 
-/// <summary>
-/// Interface comum para qualquer kart da corrida (Jogador ou IA).
-/// Permite que itens, colisoes e sistemas de jogo interajam de forma desacoplada.
-/// </summary>
 public interface IKartCompetidor
 {
     Transform transform { get; }

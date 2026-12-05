@@ -3,10 +3,6 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-/// <summary>
-/// Gerencia o inventario de itens de um kart (Jogador ou IA),
-/// a animacao de roleta de sorteio e o disparo/utilizacao dos 8 Power-Ups.
-/// </summary>
 public class KartItemUser : MonoBehaviour
 {
     [SerializeField] private TipoItem itemAtual = TipoItem.Nenhum;

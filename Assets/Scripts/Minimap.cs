@@ -2,17 +2,11 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>
-/// Minimapa 2D gerado proceduralmente a partir dos waypoints da pista.
-/// Exibe a posicao de todos os karts e destaca o jogador.
-/// </summary>
 public class Minimap : MonoBehaviour
 {
-    [Header("Referências")]
+    [Header("Referencias")]
     [SerializeField] private RaceManager gerente;
-    [Tooltip("Tamanho do quadrado do minimapa em pixels na tela.")]
     [SerializeField] private float tamanhoMapa = 160f;
-    [Tooltip("Margem da borda inferior direita da tela.")]
     [SerializeField] private float margem = 20f;
 
     // Nós de pista calculados dos waypoints

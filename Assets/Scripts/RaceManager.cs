@@ -2,11 +2,6 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-/// <summary>
-/// Cerebro da corrida: contagem regressiva com Rocket Start, contagem de voltas
-/// a prova de trapaca, posicao em tempo real, tempo de cada kart, respawn por
-/// checkpoint, penalidade off-track e reinicio.
-/// </summary>
 public class RaceManager : MonoBehaviour
 {
     public enum EstadoCorrida { Contagem, Correndo, Encerrada }
@@ -39,29 +34,21 @@ public class RaceManager : MonoBehaviour
         public Vector3 poseInicialPosicao;
         public Quaternion poseInicialRotacao;
 
-        // Respawn: posicao/rotacao do ultimo checkpoint validado
         public Vector3 ultimaPosSalva;
         public Quaternion ultimaRotSalva;
 
-        // Off-track
         public float tempoForaDaPista;
     }
 
     [Header("Regras")]
     [SerializeField] private int totalVoltas = 2;
-    [Tooltip("Segundos de contagem regressiva antes do GO!.")]
     [SerializeField] private float segundosDeContagem = 3f;
-    [Tooltip("Por quanto tempo o texto GO! fica na tela depois da largada.")]
     [SerializeField] private float duracaoDoGo = 1f;
-    [Tooltip("Segundos fora da pista antes de respawnar automaticamente.")]
     [SerializeField] private float tempoMaximoFora = 4f;
-    [Tooltip("Numero de checkpoints obrigatorios por volta (0 = usa total de waypoints).")]
     [SerializeField] private int checkpointsPorVolta = 0;
 
     [Header("Circuito")]
-    [Tooltip("Pai com os waypoints na ordem do percurso.")]
     [SerializeField] private Transform paiWaypoints;
-    [Tooltip("Layer(s) que representam o asfalto/pista valida.")]
     [SerializeField] private LayerMask camadaPista = ~0;
 
     [Header("Karts")]
@@ -80,7 +67,6 @@ public class RaceManager : MonoBehaviour
     private float tempoMostrandoGo;
     private int proximaOrdemDeChegada = 1;
 
-    // Rocket start (largada com turbo)
     private bool preparouRocketStart;
 
     public bool PodeMover => estado == EstadoCorrida.Correndo;
@@ -130,7 +116,7 @@ public class RaceManager : MonoBehaviour
         if (paiWaypoints == null)
         {
             waypoints = new Transform[0];
-            Debug.LogError("[RaceManager] Pai dos waypoints nao foi ligado no Inspector.", this);
+            Debug.LogError("Pai dos waypoints nao foi ligado no Inspector.", this);
             return;
         }
         waypoints = new Transform[paiWaypoints.childCount];
@@ -348,8 +334,6 @@ public class RaceManager : MonoBehaviour
             classificacao[i].posicao = i + 1;
     }
 
-    // ---------- Helpers para respawn externo ----------
-
     public Corredor ObterCorredorPorCorpo(Rigidbody corpo)
     {
         porCorpo.TryGetValue(corpo, out Corredor c);
@@ -366,7 +350,6 @@ public class RaceManager : MonoBehaviour
         return string.Format("{0:00}:{1:00.00}", min, seg);
     }
 
-    /// <summary>Retorna sufixo ordinal para posicao (1 → "1º", etc.).</summary>
     public static string SufixoPosicao(int pos)
     {
         return pos + "º";
